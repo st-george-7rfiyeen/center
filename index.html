@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a35a0"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="سنتر البطل"><script src="config.js"></script><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{font-family:Cairo,sans-serif;margin:0;background:#fff;color:#172044}
+header{position:sticky;top:0;z-index:50;display:flex;flex-wrap:wrap;align-items:center;gap:10px;background:#1a35a0;color:#fff;padding:8px 16px;border-bottom:5px solid #c9a23f;font-weight:700;font-size:20px}header>span{margin-inline-end:14px}
+main{padding:12px;max-width:1200px;margin:auto}
+button,input,select{font:inherit;padding:7px 10px;border:1px solid #b9c0dc;border-radius:6px}
+button{background:#1a35a0;color:#fff;cursor:pointer}
+nav{display:flex;flex-wrap:wrap;gap:6px}nav button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);font-weight:400;font-size:15px}nav .on,.menu.cur>button{background:#c9a23f;color:#172044}
+.menu{position:relative}.dd{display:none;position:absolute;top:calc(100% + 4px);right:0;min-width:160px;background:#fff;border:2px solid #c9a23f;border-radius:8px;overflow:hidden}.menu.open .dd{display:block}
+.dd button{display:block;width:100%;text-align:right;background:#fff;color:#1a35a0;border:0;border-radius:0}.dd .on{background:#f3e6bb}
+.dash{display:flex;gap:10px;align-items:flex-start}.dash aside{width:290px;flex:none}.dash.hide aside{display:none}.dash section{flex:1;min-width:0}.dash aside .grid{grid-template-columns:1fr 1fr}.arrow{padding:4px 6px;margin-top:10px}
+@media(max-width:700px){.dash{flex-direction:column}.dash aside{width:100%}}
+.f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin:12px 0;align-items:end}
+label{display:grid;font-size:13px}.t{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px solid #dde;padding:6px;text-align:right;white-space:nowrap}
+fieldset{border:2px solid #c9a23f;border-radius:10px;margin:6px 0;padding:2px 8px}legend{color:#1a35a0;font-weight:700;padding:0 6px}.ci{color:#1a7f37;font-weight:700}.ce{color:#c62828;font-weight:700}.step{border:2px solid #c9a23f;border-radius:10px;padding:10px;margin:10px 0}.badge{padding:2px 10px;border-radius:12px;color:#fff;font-size:14px;white-space:nowrap}.badge.good{background:#1a7f37}.badge.bad{background:#c62828}.badge.td{background:#1a35a0}.goodbox{background:#e6f4ea;border:2px solid #1a7f37;border-radius:10px;padding:10px;margin:10px 0;font-weight:700}#code{width:100%;max-width:420px;font-size:18px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}button.tile{background:#fff;color:#172044;border:2px solid #c9a23f;border-radius:12px;padding:12px}button.tile b{display:block;font-size:30px;color:#1a35a0}button.tile.on{background:#1a35a0;color:#fff}button.tile.on b{color:#fff}#rc{display:none}
+@media print{header,main{display:none}#rc{display:block;width:72mm;text-align:center;font-size:13px;color:#000}@page{size:80mm auto;margin:3mm}}
+</style></head><body>
+<header><span>سنتر البطل التعليمي</span><nav id="nav"></nav><button id="out" onclick="logout()" style="display:none;margin-inline-start:auto;background:transparent;border:1px solid rgba(255,255,255,.45);font-size:15px">خروج</button></header>
+<main><div id="v"><div class="f"><input id="pin" type="password" placeholder="الرقم السري" onkeydown="if(event.key==='Enter')login()"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rem"> تذكرني على هذا الجهاز</label><button onclick="login()">دخول</button></div></div></main>
+<div id="rc"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
+<script>
+let PIN, D, tab, edit = {};
+const DAYS = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+const STAGES = ['أولى ابتدائي','ثانية ابتدائي','ثالثة ابتدائي','رابعة ابتدائي','خامسة ابتدائي','سادسة ابتدائي','أولى إعدادي','ثانية إعدادي','ثالثة إعدادي','أولى ثانوي','ثانية ثانوي','ثالثة ثانوي'];
+const t12 = s => { if (!s) return ''; const [H, M] = s.split(':').map(Number); return `${H % 12 || 12}:${String(M).padStart(2, '0')} ${H >= 12 ? 'م' : 'ص'}`; };
+const to24 = (h, m, p) => String((+h % 12) + (p === 'م' ? 12 : 0)).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+const toMin = t => { const [a, b] = t.split(':'); return +a * 60 + +b; };
+const left = b => { const g = by('groups', b['الحصة']); return b['الدفع'] === 'بالحصة' ? (g['تاريخ النهاية'] && g['تاريخ النهاية'] < D.today ? 0 : 999) : +b['عدد الحصص'] - D.attend.filter(a => a['الاشتراك'] === b.id).length; };
+const waOpen = (s, msg) => window.open('https://wa.me/' + String(s['واتساب المتابعة'] || s['موبايل الطالب']).replace(/\D/g, '').replace(/^0/, '20') + '?text=' + encodeURIComponent(msg));
+let AL = [], sel = 'today', tilesOpen = true, cur = null, last = '';
+const split = s => String(s || '').split('،').map(x => x.trim()).filter(Boolean);
+const uniq = a => [...new Set(a)];
+const subjects = () => uniq(D.teachers.flatMap(t => split(t['المواد'])));
+const allStages = () => uniq([...STAGES, ...D.teachers.flatMap(t => split(t['المراحل']))]);
+const GROUPS = [['الرئيسية',['home']],['البيانات',['students','teachers','rooms','groups']],['الحركات',['desk','follow','schedule','alerts']],['المالية',['tpay','treasury','expenses','summary']],['التطبيق',['help','users']],['حسابي',['money']]];
+const ROLE_TABS = {'مدير': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','tpay','treasury','expenses','summary','help','users'],
+  'مشرف': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','help'], 'مدرس': ['home','schedule','follow','money','help']};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const by = (t, id) => D[t].find(x => x.id === id) || {};
+const API_URL = (window.APP_CONFIG && APP_CONFIG.api) || '';
+const call = (a, d) => new Promise(ok => {
+  document.body.style.cursor = 'wait';
+  const done = r => { document.body.style.cursor = ''; ok(r); };
+  const fail = e => { document.body.style.cursor = ''; if (!D) { try { localStorage.removeItem('pin'); } catch (x) {} } alert(e.message || e); };
+  if (window.google && google.script && google.script.run) { google.script.run.withSuccessHandler(done).withFailureHandler(fail).api(PIN, a, d); return; }
+  fetch(API_URL, {method: 'POST', redirect: 'follow', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({pin: PIN, action: a, data: d})})
+    .then(r => r.json()).then(r => r.error ? fail(new Error(r.error)) : done(r.result)).catch(() => fail(new Error('تعذر الاتصال بالسيرفر، تأكد من النت')));
+});
+async function refresh() { D = await call('load'); draw(); }
+async function login(saved) {
+  const keep = !saved && $('rem') && $('rem').checked;
+  PIN = saved || $('pin').value; await refresh();
+  if (keep && D) { try { localStorage.setItem('pin', PIN); } catch (e) {} }
+}
+function logout() { try { localStorage.removeItem('pin'); } catch (e) {} location.reload(); }
+
+const opts = t => D[t].map(x => [x.id, t === 'groups' ? gName(x) : t === 'students' ? x.id + ' - ' + x['الاسم'] : x['الاسم']]);
+const gName = g => `${g['المادة']} - ${g['المرحلة']} - ${by('teachers', g['المدرس'])['الاسم'] || ''} (${g['اليوم']} ${t12(g['من'])})${g['النوع'] === 'مراجعة نهائية' ? ' مراجعة' : ''}`;
+// حقل: [الاسم, النوع أو قائمة]
+const FORMS = {
+  students: () => [['الاسم'],['ولي الأمر'],['موبايل الطالب','tel'],['واتساب المتابعة','tel'],...(D.role === 'مدير' ? [['خصم %','number']] : []),['ملاحظات']],
+  teachers: () => [['الاسم'],['الموبايل','tel'],['المواد'],['المراحل',{ck:1}]],
+  rooms: () => [['الاسم'],['السعة','number']],
+  groups: () => [['المادة',{dl:subjects()}],['المرحلة',{dl:allStages()}],['المدرس',opts('teachers')],['الفصل',opts('rooms')],['النوع',['دورية','مراجعة نهائية']],
+    ['اليوم',{days:1}],['التاريخ','date'],['تاريخ البداية','date'],['تاريخ النهاية','date'],['من','time12'],['إلى','time12'],
+    ['السعر','number'],['طريقة الدفع',['اشتراك كامل','بالحصة']],['عدد الحصص','number'],['الحالة',['متاحة','متوقفة']],...(D.role === 'مدير' ? [['نظام الحساب',['نسبة %','بالحصة','بالطالب','إيجار فصل']],['القيمة','number']] : [])],
+  users: () => [['الاسم'],['الرقم السري'],['الدور',['مدير','مشرف','مدرس']],['المدرس',[['','—'],...opts('teachers')]],['الإيميل','email']]
+};
+const TABS = {desk:'الاستقبال', follow:'المتابعة', home:'لوحة التحكم', schedule:'الجدول', alerts:'تنبيهات', tpay:'حساب المدرسين', treasury:'خزينة السنتر', expenses:'مصروفات السنتر', summary:'ملخص المالية', help:'شرح التطبيق', students:'الطلبة', groups:'الحصص', teachers:'المدرسين', rooms:'الفصول', money:'حسابي', users:'المستخدمين'};
+
+const field = ([n, type], val = '', id = n) => {
+  if (type && type.ck) {
+    const sel = split(val), other = sel.filter(x => !STAGES.includes(x)).join('،');
+    return `<div style="grid-column:1/-1">${n}: ${STAGES.map(x => `<label style="display:inline"><input type="checkbox" class="ck" value="${x}" ${sel.includes(x) ? 'checked' : ''}> ${x} </label>`).join('')}
+      <input id="${id}" placeholder="كورسات أخرى (افصل بينها بـ ،)" value="${esc(other)}" style="width:100%"></div>`;
+  }
+  if (type === 'time12') {
+    const [H, M] = (val || '08:00').split(':').map(Number), p = H >= 12 ? 'م' : 'ص', hh = H % 12 || 12;
+    const sel = (k, arr, cur) => `<select id="${id}${k}">${arr.map(([v, l]) => `<option value="${v}" ${v == cur ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+    return `<label>${n}<span style="display:flex;gap:4px">${sel('h', [...Array(12)].map((_, i) => [i + 1, i + 1]), hh)}${sel('m', [...Array(12)].map((_, i) => [i * 5, String(i * 5).padStart(2, '0')]), M)}${sel('p', [['ص','ص'],['م','م']], p)}</span></label>`;
+  }
+  if (type && type.days) {
+    const sel = split(val);
+    return `<div style="grid-column:1/-1">${n} (للحصة الدورية، اختر يوم أو أكثر): ${['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'].map(x => `<label style="display:inline"><input type="checkbox" class="dk" value="${x}" ${sel.includes(x) ? 'checked' : ''}> ${x} </label>`).join('')}</div>`;
+  }
+  if (type && type.dl) return `<label>${n}<input id="${id}" list="dl${id}" value="${esc(val)}"><datalist id="dl${id}">${type.dl.map(x => `<option value="${esc(x)}">`).join('')}</datalist></label>`;
+  return `<label>${n}${Array.isArray(type)
+    ? `<select id="${id}">${type.map(o => { const [k, l] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(k)}" ${k === val ? 'selected' : ''}>${esc(l)}</option>`; }).join('')}</select>`
+    : `<input id="${id}" type="${type || 'text'}" value="${esc(val)}">`}</label>`;
+};
+const table = (head, rows) => `<div class="t"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
+
+function draw() {
+  $('out').style.display = '';
+  const allowed = ROLE_TABS[D.role] || [];
+  if (!allowed.includes(tab)) tab = allowed[0];
+  const lbl = k => k === 'money' && D.role === 'مدرس' ? 'حسابي' : TABS[k];
+  const go = k => `onclick="tab='${k}';edit={};closeMenus();draw()"`;
+  $('nav').innerHTML = GROUPS.map(([t, ks]) => {
+    ks = ks.filter(k => allowed.includes(k));
+    if (!ks.length) return '';
+    if (ks.length === 1) return `<button class="${ks[0] === tab ? 'on' : ''}" ${go(ks[0])}>${lbl(ks[0])}</button>`;
+    return `<div class="menu ${ks.includes(tab) ? 'cur' : ''}"><button onclick="toggleMenu(event, this)">${t} ▾</button><div class="dd">${ks.map(k => `<button class="${k === tab ? 'on' : ''}" ${go(k)}>${lbl(k)}</button>`).join('')}</div></div>`;
+  }).join('');
+  const v = $('v');
+  if (FORMS[tab]) {
+    const F = FORMS[tab]();
+    const show = (r, [n, type]) => esc(Array.isArray(type) && Array.isArray(type[0]) ? (type.find(o => o[0] === r[n]) || [,''])[1] : type === 'time12' ? t12(r[n]) : r[n]);
+    v.innerHTML = `<div class="f">${F.map(f => field(f, edit[f[0]])).join('')}<button onclick="saveRow()">${edit.id ? 'حفظ التعديل' : 'إضافة'}</button></div>${tab === 'groups' ? '<p>«التاريخ» للمراجعة النهائية فقط. «تاريخ البداية والنهاية» إجباري للحصة الدورية. «السعر» = قيمة الاشتراك كله لو «اشتراك كامل»، وسعر الحصة الواحدة لو «بالحصة» (بيتدفع عند كل دخول). «إيجار فصل» (نظام الحساب): القيمة = إيجار الفصل عن كل يوم حصة بيدفعه المدرس للسنتر، والطلاب بيتسجل لهم إيصال حضور بدون اشتراك.</p>' : ''}
+      <input placeholder="بحث" oninput="document.querySelectorAll('tr+tr').forEach(r=>r.hidden=!r.textContent.includes(this.value))">` +
+      table(['كود', ...F.map(f => f[0]), ''], D[tab].map(r => [r.id, ...F.map(f => show(r, f)), `<button onclick="edit=by('${tab}','${r.id}');draw()">تعديل</button>` + (tab === 'students' ? ` <button onclick="card('${r.id}')">كارت</button>` : '') + (tab === 'groups' && r['النوع'] === 'دورية' ? ` <button onclick="cloneGroup('${r.id}')">نسخ لشهر جديد</button>` : '')]));
+  } else if (tab === 'desk') { deskView();
+  } else if (tab === 'schedule') {
+    const days = ['السبت','الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+    const list = D.groups.filter(g => g['الحالة'] !== 'متوقفة' && !(g['التاريخ'] && g['التاريخ'] < D.today) && !(g['تاريخ النهاية'] && g['تاريخ النهاية'] < D.today))
+      .flatMap(g => split(g['اليوم']).map(d => ({...g, 'اليوم': d})))
+      .sort((a, b) => days.indexOf(a['اليوم']) - days.indexOf(b['اليوم']) || a['من'].localeCompare(b['من']));
+    v.innerHTML = table(['اليوم','الوقت','الحصة','الفصل','المشتركين / السعة'], list.map(g => {
+      const n = D.bookings.filter(b => b['الحصة'] === g.id && D.attend.filter(a => a['الاشتراك'] === b.id).length < +b['عدد الحصص']).length;
+      const room = by('rooms', g['الفصل']);
+      return [esc(g['اليوم'] + ' ' + g['التاريخ'] + (g['تاريخ البداية'] ? ' (' + g['تاريخ البداية'] + ' ← ' + g['تاريخ النهاية'] + ')' : '')), esc(t12(g['من']) + ' - ' + t12(g['إلى'])), esc(gName(g)), esc(room['الاسم']), `${n} / ${esc(room['السعة'])}`];
+    }));
+  } else if (tab === 'help') { helpView();
+  } else if (['tpay','treasury','expenses','summary'].includes(tab)) { finView();
+  } else if (tab === 'home') { homeView();
+  } else if (tab === 'alerts') { alertsView();
+  } else if (tab === 'follow') {
+    v.innerHTML = `<div class="f">${field(['تاريخ الحصة','date'], D.today, 'day')}<button onclick="follow()">عرض</button></div><div id="list"></div>`;
+    follow();
+  } else {
+    v.innerHTML = (D.role !== 'مدير' ? '' : `<div class="f">${field(['النوع',['مصروف','إيراد']])}${field(['البند',['مستحقات مدرس','إيجار','كهرباء ومياه','أدوات','أخرى']])}${field(['المبلغ','number'])}
+      ${field(['المدرس',[['','—'],...opts('teachers')]])}${field(['البيان'])}<button onclick="cash()">تسجيل</button></div>`) + `<div class="f">${field(['الشهر','month'], D.today.slice(0, 7), 'month')}<button onclick="report()">تقرير الشهر</button></div><div id="rep"></div>`;
+  }
+}
+
+async function saveRow() {
+  const row = {id: edit.id || ''};
+  FORMS[tab]().forEach(([n, t]) => row[n] = t && t.ck
+    ? [...document.querySelectorAll('.ck:checked')].map(c => c.value).concat(split($(n).value.replace(/,/g, '،'))).join('،')
+    : t && t.days ? [...document.querySelectorAll('.dk:checked')].map(c => c.value).join('،')
+    : t === 'time12' ? to24($(n + 'h').value, $(n + 'm').value, $(n + 'p').value)
+    : $(n).value.trim());
+  if ('المواد' in row) row['المواد'] = split(row['المواد'].replace(/,/g, '،')).join('،');
+  if ('الاسم' in row && !row['الاسم']) return alert('اكتب الاسم');
+  if (await call('save', {table: tab, row})) { edit = {}; refresh(); }
+}
+function fillReceipt(r) {
+  $('rc').innerHTML = `<b>سنتر البطل التعليمي</b><br>${r.title} رقم ${r.no}<br>${new Date().toLocaleString('ar-EG', {hour12: true})}<hr>` +
+    r.lines.map(([k, x]) => `<div>${k}: <b>${esc(x)}</b></div>`).join('') + '<hr>ربنا يوفقك';
+}
+async function walkin() {
+  const name = $('wn').value.trim(), r = await call('walkin', {group: $('wg').value, name});
+  if (!r) return;
+  fillReceipt(r);
+  last = `<div class="goodbox">✓ تم إصدار إيصال حضور — ${esc(name || 'طالب')} — رقم ${r.no} <button onclick="window.print()">طباعة الإيصال</button></div>`;
+  await refresh(); if ($('wn')) $('wn').focus();
+}
+const teacherTable = r => table(['المدرس','المستحق له','المدفوع له','إيجار فصول عليه','المدفوع من الإيجار','الصافي (له + / عليه −)'], r.teachers.map(t => [esc(t.name), t.due, t.paid, t.rentDue, t.rentPaid, t.rest]));
+async function act(a, s, g) {
+  const r = await call(a, {student: s, group: g});
+  if (!r) return;
+  fillReceipt(r);
+  cur = s;
+  last = `<div class="goodbox">✓ ${a === 'book' ? 'تم الاشتراك' : 'تم تسجيل الدخول'} — ${esc(by('students', s)['الاسم'])} — إيصال رقم ${r.no} <button onclick="window.print()">طباعة الإيصال</button></div>`;
+  await refresh(); if ($('code')) $('code').focus();
+}
+function follow() {
+  const list = D.attend.filter(a => a['التاريخ'] === $('day').value && a['الطالب']);
+  $('list').innerHTML = list.length ? list.map(a => `<div class="f"><b>${esc(by('students', a['الطالب'])['الاسم'])}<br>${esc(by('groups', a['الحصة'])['المادة'])}</b>
+    ${field(['المستوى',['','ممتاز','جيد جداً','جيد','يحتاج متابعة']], a['المستوى'], 'l' + a.id)}${field(['الواجب'], a['الواجب'], 'h' + a.id)}${field(['ملاحظات'], a['ملاحظات'], 'n' + a.id)}
+    <button onclick="note('${a.id}')">حفظ</button>${D.role === 'مدير' ? `<button onclick="wa('${a.id}')">إرسال واتساب</button>` : ''}${a['أُرسل'] ? '<span class="badge good">✓ أُرسلت</span>' : ''}</div>`).join('') : 'لا يوجد حضور مسجل في هذا اليوم.';
+}
+async function note(id) {
+  const a = await call('note', {id, level: $('l' + id).value, homework: $('h' + id).value, notes: $('n' + id).value});
+  if (!a) return;
+  Object.assign(by('attend', id), a); alert('تم الحفظ');
+}
+function wa(id) {
+  const a = by('attend', id), s = by('students', a['الطالب']);
+  const msg = `سلام ونعمة، متابعة ${s['الاسم']} في ${by('groups', a['الحصة'])['المادة']} بتاريخ ${a['التاريخ']}\nالمستوى: ${$('l' + id).value}\nالواجب: ${$('h' + id).value}\nملاحظات المدرس: ${$('n' + id).value}\nسنتر البطل التعليمي`;
+  waOpen(s, msg);
+  call('sent', {id}).then(r => { if (r) { a['أُرسل'] = 'نعم'; follow(); } });
+}
+async function cash() {
+  if (await call('cash', {type: $('النوع').value, item: $('البند').value, amount: $('المبلغ').value, teacher: $('المدرس').value, text: $('البيان').value})) { alert('تم التسجيل'); refresh(); }
+}
+async function report() {
+  const r = await call('report', {month: $('month').value});
+  $('rep').innerHTML = (r.income === undefined ? '' : `<p>الإيرادات: <b>${r.income}</b> | المصروفات: <b>${r.expense}</b> | الصافي: <b>${r.net}</b></p>`) +
+    teacherTable(r) +
+    '<p><b>تفاصيل الحصص</b></p>' + table(['المدرس','الحصة','الاتفاق','المستحق'], r.teachers.flatMap(t => t.details.map(d => [esc(t.name), esc(d.name), esc(d.deal), d.due])));
+}
+
+let mon = null;
+const sumOf = a => a.reduce((n, c) => n + +c['المبلغ'], 0);
+async function addCash(type, item, teacher) {
+  if (await call('cash', {type, item, amount: $('المبلغ').value, teacher, text: $('البيان').value})) { alert('تم التسجيل'); refresh(); }
+}
+async function finView() {
+  const me = tab; mon = mon || D.today.slice(0, 7);
+  const bar = `<div class="f"><label>الشهر<input id="month" type="month" value="${mon}" onchange="mon=this.value;draw()"></label></div>`;
+  const cash = D.cash.filter(c => c['التاريخ'].startsWith(mon)), inc = cash.filter(c => c['النوع'] === 'إيراد'), exp = cash.filter(c => c['النوع'] === 'مصروف');
+  const rows = a => a.map(c => [c['التاريخ'], c['النوع'], c['البند'], c['المبلغ'], c['البيان']].map(esc));
+  const head = ['التاريخ','النوع','البند','المبلغ','البيان'], tp = c => c['البند'] === 'مستحقات مدرس';
+  const bal = sumOf(D.cash.filter(c => c['النوع'] === 'إيراد')) - sumOf(D.cash.filter(c => c['النوع'] === 'مصروف'));
+  const v = $('v');
+  if (me === 'treasury') {
+    const all = D.cash.slice().sort((a, b) => a['التاريخ'].localeCompare(b['التاريخ']) || a.id - b.id), out = [];
+    let run = 0, opening = 0;
+    const bc = n => `<span class="${n < 0 ? 'ce' : ''}">${n < 0 ? '(' + (-n) + ')' : n}</span>`;
+    all.forEach(c => {
+      const isInc = c['النوع'] === 'إيراد', a = +c['المبلغ'];
+      run += isInc ? a : -a;
+      if (c['التاريخ'].slice(0, 7) < mon) opening = run;
+      else if (c['التاريخ'].startsWith(mon)) out.push([esc(c['التاريخ']), esc(c['النوع']), esc(c['البند']), isInc ? `<span class="ci">${a}</span>` : `<span class="ce">(${a})</span>`, bc(run), esc(c['البيان'])]);
+    });
+    v.innerHTML = bar + `<p>إيراد الشهر: <span class="ci">${sumOf(inc)}</span> | مصروف الشهر: <span class="ce">(${sumOf(exp)})</span> | رصيد الخزنة الحالي: <b>${bc(bal)}</b></p>` +
+      table(['التاريخ','النوع','البند','المبلغ','الرصيد','البيان'], [['', '', '<b>رصيد أول الشهر</b>', '', bc(opening), ''], ...out]);
+  } else if (me === 'expenses') {
+    const other = exp.filter(c => !tp(c)), by_ = {};
+    other.forEach(c => by_[c['البند']] = (by_[c['البند']] || 0) + +c['المبلغ']);
+    v.innerHTML = bar + `<div class="f">${field(['البند',['إيجار','كهرباء ومياه','أدوات ومطبوعات','صيانة','إنترنت واتصالات','أخرى']])}${field(['المبلغ','number'])}${field(['البيان'])}
+      <button onclick="addCash('مصروف', $('البند').value, '')">تسجيل مصروف</button></div>
+      <p>إجمالي مصروفات الشهر: <b>${sumOf(other)}</b> — ${Object.entries(by_).map(([k, x]) => esc(k) + ': ' + x).join(' | ')}</p>` + table(head, rows(other));
+  } else if (me === 'tpay') {
+    v.innerHTML = bar + `<div class="f">${field(['المدرس', opts('teachers')])}${field(['المبلغ','number'])}${field(['البيان'])}
+      <button onclick="addCash('مصروف', 'مستحقات مدرس', $('المدرس').value)">تسجيل دفعة لمدرس</button><button onclick="addCash('إيراد', 'إيجار فصل', $('المدرس').value)">استلام إيجار فصل من مدرس</button></div><div id="rep">جاري التحميل...</div>`;
+    const r = await call('report', {month: mon}); if (tab !== me) return;
+    $('rep').innerHTML = teacherTable(r) +
+      '<p><b>تفاصيل الحصص</b></p>' + table(['المدرس','الحصة','الاتفاق','المستحق'], r.teachers.flatMap(t => t.details.map(d => [esc(t.name), esc(d.name), esc(d.deal), d.due])));
+  } else {
+    v.innerHTML = bar + 'جاري التحميل...';
+    const r = await call('report', {month: mon}); if (tab !== me) return;
+    const due = r.teachers.reduce((n, t) => n + t.due, 0), paid = r.teachers.reduce((n, t) => n + t.paid, 0);
+    const subs = sumOf(inc.filter(c => c['البند'] === 'اشتراك')), other = sumOf(exp.filter(c => !tp(c)));
+    v.innerHTML = bar + table(['البند','المبلغ'], [['إيرادات الاشتراكات', subs], ['إيرادات أخرى', sumOf(inc) - subs], ['إجمالي الإيرادات', sumOf(inc)],
+      ['مستحقات المدرسين عن الشهر', due], ['المدفوع للمدرسين', paid], ['المتبقي للمدرسين', due - paid], ['إيجارات فصول لم تُحصَّل بعد', r.teachers.reduce((n, t) => n + t.rentDue - t.rentPaid, 0)], ['مصروفات السنتر', other],
+      ['<b>صافي الشهر بعد مستحقات المدرسين</b>', '<b>' + (sumOf(inc) - due - other) + '</b>'], ['رصيد الخزنة الحالي', bal]]);
+  }
+}
+function helpView() {
+  const q = [
+    ['الفكرة العامة', 'التطبيق بيدير السنتر كله: الطلبة والمدرسين والحصص والاشتراكات والحضور والفلوس. الطالب مش مربوط بمرحلة، المرحلة والمادة مربوطين بالحصة بس، فمفيش ترقية سنوية.'],
+    ['أبدأ منين؟ (بالترتيب)', '1) الفصول وسعتها. 2) المدرسين ومواده ومراحلهم. 3) الحصص: اختار المدرس والفصل والمادة والمرحلة والميعاد والسعر وعدد الحصص وطريقة حساب المدرس. 4) الطلبة. بعد كده الاستقبال بيشتغل.'],
+    ['الحصص: دورية ومراجعة نهائية', 'الدورية بتتكرر كل أسبوع، وتقدر تختار أكتر من يوم لنفس الحصة بنفس الميعاد (مثلاً السبت والثلاثاء). المراجعة النهائية ليها تاريخ واحد. التطبيق بيمنع أي تعارض في نفس الفصل أو نفس المدرس، وبيمنع الاشتراك لو الفصل اتملى. الحصة الدورية ليها تاريخ بداية ونهاية، فمفيش تعارض بين حصتين في نفس الميعاد لو فتراتهم مختلفة. طريقة الدفع: اشتراك كامل (الطالب بيدفع قيمة كل الحصص وقت الاشتراك) أو بالحصة (بيدفع سعر الحصة في الاستقبال قبل كل دخول، ولو ما حضرش مبيدفعش).'],
+    ['الاستقبال', 'اختار الطالب بالاسم أو الكود أو الباركود، وهتشوف حالته في كل حصة: مشترك أو منتهي. من نفس الصفحة سجّل دخوله أو جدّد اشتراكه أو اشترك في حصة جديدة، وبعدها اضغط طباعة الإيصال. الاشتراك بيخلص بعدد الحصص اللي الطالب حضرها.'],
+    ['إخوة الرب (الخصم)', 'المدير بس هو اللي بيكتب نسبة الخصم في بيانات الطالب. الخصم بيتحسب تلقائي وقت الاشتراك ويظهر في الإيصال، وبيتحمله السنتر، فحساب المدرس بيتحسب على سعر الحصة قبل الخصم.'],
+    ['المتابعة ورسائل أولياء الأمور', 'من المتابعة اختار تاريخ اليوم واكتب مستوى الطالب والواجب وملاحظات المدرس، واضغط حفظ (المدرس بيكتب ملاحظته ويحفظها بس). إرسال الرسالة لولي الأمر بالواتساب بيتم من حساب المدير فقط، من واتساب السنتر. تنبيهات الغياب وقرب انتهاء الاشتراك موجودة في لوحة التحكم وتبويب تنبيهات.'],
+    ['حساب المدرسين', 'كل حصة ليها طريقة حساب: نسبة من الاشتراكات، أو مبلغ ثابت عن كل يوم حصة، أو مبلغ عن كل طالب حاضر. من المالية ثم حساب المدرسين تشوف المستحق والمدفوع والمتبقي وتسجل الدفعات.'],
+    ['المالية', 'خزينة السنتر فيها كل الإيرادات والمصروفات ورصيد الخزنة. مصروفات السنتر لتسجيل الإيجار والكهرباء وغيرهم. ملخص المالية بيجمع الشهر كله ويطلع الصافي بعد مستحقات المدرسين.'],
+    ['الصلاحيات', 'المدير يشوف كل حاجة. المشرف يشوف كل حاجة ما عدا المالية والمستخدمين وخصومات الطلبة واتفاقات المدرسين. المدرس يشوف جدول حصصه وعدد المشتركين وحسابه هو بس.']];
+  $('v').innerHTML = '<h3>شرح التطبيق</h3>' + q.map(([t, x], i) => `<details ${i === 0 ? 'open' : ''}><summary><b>${t}</b></summary><p>${x}</p></details>`).join('');
+}
+function closeMenus() { document.querySelectorAll('.menu.open').forEach(m => m.classList.remove('open')); }
+function toggleMenu(e, b) { e.stopPropagation(); const m = b.parentNode, o = m.classList.contains('open'); closeMenus(); if (!o) m.classList.add('open'); }
+document.addEventListener('click', closeMenus);
+function todays() {
+  const name = DAYS[new Date(D.today + 'T12:00:00Z').getUTCDay()];
+  return D.groups.filter(g => (g['الحالة'] !== 'متوقفة' || D.bookings.some(b => b['الحصة'] === g.id && b['الدفع'] !== 'بالحصة' && left(b) > 0)) && (g['النوع'] === 'مراجعة نهائية' ? g['التاريخ'] === D.today : split(g['اليوم']).includes(name) && (!g['تاريخ البداية'] || g['تاريخ البداية'] <= D.today) && (!g['تاريخ النهاية'] || g['تاريخ النهاية'] >= D.today)));
+}
+async function cloneGroup(id) {
+  const g = by('groups', id);
+  if (!confirm(`نسخ "${gName(g)}" بنفس عدد الحصص والمواعيد لفترة جديدة؟\nالفترة الجديدة هتبدأ بعد انتهاء القديمة، والحصة القديمة هتكمل لحد نهايتها.`)) return;
+  if (await call('cloneGroup', {id})) { alert('تم إنشاء الحصة الجديدة، وتقدر تعدّل عليها'); refresh(); }
+}
+async function cancelAtt(id) {
+  if (confirm('إلغاء تسجيل حضور اليوم؟ الحصة هترجع لرصيد الطالب.') && await call('cancelAtt', {id})) { last = '<div class="goodbox">تم إلغاء الحضور</div>'; refresh(); }
+}
+function pick(enter) {
+  const val = $('code').value.trim(), s = D.students.find(x => x.id === val.split(' - ')[0].trim());
+  if (!s) { if (val) alert('الطالب غير موجود'); return; }
+  if (!enter && cur === s.id) return;
+  last = '';
+  if (enter && /^\d+$/.test(val)) return quick(s);
+  cur = s.id; draw();
+}
+function quick(s) {
+  cur = s.id;
+  const now = toMin(D.now), live = todays().filter(g => D.bookings.some(b => b['الطالب'] === s.id && b['الحصة'] === g.id && left(b) > 0))
+    .sort((a, b) => Math.abs(toMin(a['من']) - now) - Math.abs(toMin(b['من']) - now));
+  if (!live.length) return draw();
+  enter(s.id, live[0].id);
+}
+function enter(sid, gid) {
+  const s = by('students', sid), g = by('groups', gid);
+  if (g['طريقة الدفع'] === 'بالحصة') {
+    const net = +g['السعر'] - Math.round(+g['السعر'] * Math.min(100, +s['خصم %'] || 0) / 100);
+    if (!confirm(`حصّل ${net} ج من ${s['الاسم']} قبل الدخول؟`)) return draw();
+  }
+  act('checkin', sid, gid);
+}
+function book(sid, gid) {
+  const s = by('students', sid), g = by('groups', gid);
+  if (!g.id) return;
+  const net = +g['السعر'] - Math.round(+g['السعر'] * Math.min(100, +s['خصم %'] || 0) / 100);
+  const per = g['طريقة الدفع'] === 'بالحصة';
+  if (confirm(per ? `تسجيل ${s['الاسم']} في ${gName(g)}\nالدفع عند كل دخول: ${net} ج للحصة` : `اشتراك ${s['الاسم']} في ${gName(g)}\nالمبلغ المطلوب: ${net} ج`)) act('book', sid, gid);
+}
+function deskView() {
+  const s = cur && by('students', cur), disc = s ? Math.min(100, +s['خصم %'] || 0) : 0;
+  let h = `<div class="step"><b>١) اختر الطالب</b> — اكتب الاسم أو الكود، أو امسح الباركود ثم Enter<div class="f"><input id="code" list="stl" placeholder="مثال: 1 أو مينا" value="${s && s.id ? esc(s.id + ' - ' + s['الاسم']) : ''}" onkeydown="if(event.key==='Enter')pick(true)" onchange="pick(false)"><datalist id="stl">${D.students.map(x => `<option value="${esc(x.id + ' - ' + x['الاسم'])}">`).join('')}</datalist></div></div>` + last;
+  if (s && s.id) {
+    const latest = {}, tg = todays();
+    D.bookings.filter(b => b['الطالب'] === s.id).sort((x, y) => y.id - x.id).forEach(b => { latest[b['الحصة']] = latest[b['الحصة']] || b; });
+    const rows = Object.values(latest).map(b => {
+      const g = by('groups', b['الحصة']), n = left(b), rec = D.attend.find(a => a['الطالب'] === s.id && a['الحصة'] === g.id && a['التاريخ'] === D.today);
+      return [esc(gName(g)) + (tg.some(x => x.id === g.id) ? ' <span class="badge td">حصة اليوم</span>' : ''),
+        n > 0 ? `<span class="badge good">${n > 900 ? 'مشترك — يدفع بالحصة' : 'مشترك — متبقي ' + n}</span>` : '<span class="badge bad">اشتراك منتهي</span>',
+        n > 0 ? (rec ? `<span class="badge good">✓ حضر اليوم</span> <button onclick="cancelAtt('${rec.id}')">إلغاء الحضور</button>` : tg.some(x => x.id === g.id) ? `<button onclick="enter('${s.id}','${g.id}')">تسجيل دخول</button>` : '<span class="badge" style="background:#777">ليست حصة اليوم</span>') : g['الحالة'] === 'متوقفة' ? '<span class="badge" style="background:#777">حصة متوقفة</span>' : `<button onclick="book('${s.id}','${g.id}')">تجديد الاشتراك</button>`];
+    });
+    const active = Object.values(latest).filter(b => left(b) > 0).length;
+    const free = D.groups.filter(g => g['الحالة'] !== 'متوقفة' && g['إيجار'] !== 'نعم' && !(g['تاريخ النهاية'] && g['تاريخ النهاية'] < D.today) && !(latest[g.id] && left(latest[g.id]) > 0));
+    h += `<div class="step"><b>٢) حالة ${esc(s['الاسم'])}</b> (كود ${s.id}${disc ? ' — خصم ' + disc + '%' : ''})<p>${active ? `<span class="badge good">مشترك في ${active} حصة</span>` : '<span class="badge bad">غير مشترك في أي حصة حالياً</span>'}</p>${rows.length ? table(['الحصة','الحالة','الإجراء'], rows) : ''}</div>
+      <div class="step"><b>٣) اشتراك في حصة جديدة</b>${free.length ? `<div class="f"><select id="ns">${free.map(g => { const net = +g['السعر'] - Math.round(+g['السعر'] * disc / 100); return `<option value="${g.id}">${esc(gName(g))} — ${net} ج${g['طريقة الدفع'] === 'بالحصة' ? ' للحصة' : ''}</option>`; }).join('')}</select><button onclick="book('${s.id}', $('ns').value)">اشتراك جديد</button></div>` : '<p>الطالب مشترك في كل الحصص المتاحة.</p>'}</div>`;
+  }
+  const rent = todays().filter(g => g['إيجار'] === 'نعم');
+  if (rent.length) {
+    const wi = D.attend.filter(a => !a['الطالب'] && a['التاريخ'] === D.today);
+    h += `<div class="step"><b>إيصال حضور — حصص إيجار الفصل اليوم</b><p>الطلاب هنا مش لازم يتسجلوا: اكتب الاسم (أو سيبه فاضي) واضغط إصدار الإيصال.</p><div class="f">${field(['الحصة', rent.map(g => [g.id, gName(g)])], '', 'wg')}<label>اسم الطالب<input id="wn" onkeydown="if(event.key==='Enter')walkin()"></label><button onclick="walkin()">إصدار إيصال حضور</button></div>` +
+      (wi.length ? `<p>إيصالات اليوم: ${wi.length}</p>` + table(['الاسم','الحصة',''], wi.map(a => [esc(a['اسم الطالب']), esc(by('groups', a['الحصة'])['المادة']), `<button onclick="cancelAtt('${a.id}')">إلغاء</button>`])) : '') + '</div>';
+  }
+  $('v').innerHTML = h;
+}
+function card(id) {
+  const s = by('students', id);
+  $('rc').innerHTML = `<b>سنتر البطل التعليمي</b><br>كارت طالب<hr><b>${esc(s['الاسم'])}</b><br><svg id="bc"></svg>`;
+  JsBarcode('#bc', id, {height: 50, width: 2, fontSize: 14}); window.print();
+}
+function alertData() {
+  const ending = D.bookings.filter(b => left(b) <= 1 && !D.bookings.some(x => x['الطالب'] === b['الطالب'] && x['الحصة'] === b['الحصة'] && +x.id > +b.id))
+    .map(b => { const s = by('students', b['الطالب']), g = by('groups', b['الحصة']);
+      return [s, g, `اشتراك ${s['الاسم']} في ${g['المادة']} ${left(b) ? 'قارب على الانتهاء (متبقي حصة واحدة)' : 'انتهى'}.`, left(b) ? 'متبقي 1' : 'منتهي']; });
+  const absent = todays().filter(g => g['من'] <= D.now).flatMap(g => D.bookings.filter(b => b['الحصة'] === g.id && left(b) > 0
+      && !D.attend.some(a => a['الطالب'] === b['الطالب'] && a['الحصة'] === g.id && a['التاريخ'] === D.today))
+    .map(b => [by('students', b['الطالب']), g, `نفيدكم بأن ${by('students', b['الطالب'])['الاسم']} لم يحضر حصة ${g['المادة']} اليوم. سنتر البطل التعليمي`, 'غائب اليوم']));
+  return {ending, absent};
+}
+function alertRows(list) {
+  return {head: ['التنبيه','الطالب','الحصة',''], rows: list.map(([s, g, m, t]) => { AL.push({s, m});
+    return [esc(t), esc(s['الاسم']), esc(g['المادة'] + ' - ' + g['المرحلة']), (D.role === 'مدير' ? `<button onclick="waOpen(AL[${AL.length - 1}].s, AL[${AL.length - 1}].m)">واتساب</button>` : '')]; })};
+}
+function alertsView() {
+  AL = []; const {ending, absent} = alertData(), r = alertRows([...absent, ...ending]);
+  $('v').innerHTML = r.rows.length ? table(r.head, r.rows) : 'لا توجد تنبيهات الآن.';
+}
+function homeView() {
+  AL = [];
+  const t = todays().sort((a, b) => a['من'].localeCompare(b['من'])), live = D.bookings.filter(b => left(b) > 0), {ending, absent} = alertData();
+  const attT = D.attend.filter(a => a['التاريخ'] === D.today), m = D.today.slice(0, 7), cash = D.cash.filter(c => c['التاريخ'].startsWith(m));
+  const sum = ty => cash.filter(c => c['النوع'] === ty).reduce((n, c) => n + +c['المبلغ'], 0);
+  const cashRows = ty => ({head: ['التاريخ','النوع','البند','المبلغ','البيان'], rows: cash.filter(c => !ty || c['النوع'] === ty).map(c => [c['التاريخ'], c['النوع'], c['البند'], c['المبلغ'], c['البيان']].map(esc))});
+  const T = [
+    ['today','حصص اليوم', t.length, () => ({head: ['الوقت','الحصة','الفصل','المشتركين / السعة','حضروا'], rows: t.map(g => [esc(t12(g['من'])), esc(gName(g)), esc(by('rooms', g['الفصل'])['الاسم']),
+      live.filter(b => b['الحصة'] === g.id).length + ' / ' + esc(by('rooms', g['الفصل'])['السعة']), attT.filter(a => a['الحصة'] === g.id).length])})],
+    ['att','حضور اليوم', attT.length, () => ({head: ['كود','الطالب','الحصة'], rows: attT.map(a => [a['الطالب'], esc(by('students', a['الطالب'])['الاسم'] || a['اسم الطالب']), esc(by('groups', a['الحصة'])['المادة'])])})],
+    ['absent','غائب اليوم', absent.length, () => alertRows(absent)],
+    ['ending','اشتراكات تنتهي', ending.length, () => alertRows(ending)],
+    ['subs','اشتراكات سارية', live.length, () => ({head: ['الطالب','الحصة','المتبقي'], rows: live.map(b => [esc(by('students', b['الطالب'])['الاسم']), esc(by('groups', b['الحصة'])['المادة']), left(b) > 900 ? 'بالحصة' : left(b)])})],
+    ['students','الطلبة', D.students.length, () => ({head: ['كود','الاسم','ولي الأمر','الموبايل'], rows: D.students.map(s => [s.id, esc(s['الاسم']), esc(s['ولي الأمر']), esc(s['موبايل الطالب'])])})],
+    ['groups','الحصص المتاحة', D.groups.filter(g => g['الحالة'] !== 'متوقفة').length, () => ({head: ['الحصة','الفصل'], rows: D.groups.filter(g => g['الحالة'] !== 'متوقفة').map(g => [esc(gName(g)), esc(by('rooms', g['الفصل'])['الاسم'])])})],
+    ...(D.role !== 'مدير' ? [] : [['inc','إيراد الشهر', sum('إيراد'), () => cashRows('إيراد')], ['exp','مصروفات الشهر', sum('مصروف'), () => cashRows('مصروف')], ['net','صافي الشهر', sum('إيراد') - sum('مصروف'), () => cashRows('')]])
+  ];
+  const r = (T.find(x => x[0] === sel) || T[0])[3]();
+  const tiles = `<div class="grid">${T.map(([k, l, n]) => `<button class="tile ${k === sel ? 'on' : ''}" onclick="sel='${k}';draw()"><b>${n}</b>${l}</button>`).join('')}</div>`;
+  $('v').innerHTML = `<div class="dash ${tilesOpen ? '' : 'hide'}"><aside>${tiles}</aside><button class="arrow" title="إظهار / إخفاء المربعات" onclick="tilesOpen = !tilesOpen; draw()">${tilesOpen ? '▶' : '◀'}</button><section>${r.rows.length ? table(r.head, r.rows) : 'لا توجد بيانات.'}</section></div>`;
+}
+try { const p = localStorage.getItem('pin'); if (p) login(p); } catch (e) {}
+</script><script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script></body></html>
