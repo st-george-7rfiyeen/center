@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html dir="rtl" lang="ar"><head><base target="_top"><meta charset="utf-8">
+<html dir="rtl" lang="ar"><head><base target="_top"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a35a0"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="سنتر البطل"><script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>')</script><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>
 body{font-family:Cairo,sans-serif;margin:0;background:#fff;color:#172044}
@@ -23,10 +23,10 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px
 fieldset{border:2px solid #c9a23f;border-radius:10px;margin:6px 0;padding:2px 8px}legend{color:#1a35a0;font-weight:700;padding:0 6px}.ci{color:#1a7f37;font-weight:700}.ce{color:#c62828;font-weight:700}.step{border:2px solid #c9a23f;border-radius:10px;padding:10px;margin:10px 0}.badge{padding:2px 10px;border-radius:12px;color:#fff;font-size:14px;white-space:nowrap}.badge.good{background:#1a7f37}.badge.bad{background:#c62828}.badge.td{background:#1a35a0}.goodbox{background:#e6f4ea;border:2px solid #1a7f37;border-radius:10px;padding:10px;margin:10px 0;font-weight:700}#code{width:100%;max-width:420px;font-size:18px}.tw{overflow-x:auto;border:2px solid #c9a23f;border-radius:10px}.tl{display:grid;min-width:700px}.th{text-align:center;font-size:13px;padding:4px;background:#eef1fb;border-bottom:1px solid #cfd6ee}.th.td{background:#c9a23f}
 .col{position:relative;background-color:#eaf6ee;border-inline-start:1px solid #cfe6d6}.axis{position:relative;font-size:11px;color:#667}.axis span{position:absolute;right:4px;transform:translateY(-50%)}
 .blk{position:absolute;inset-inline:2px;background:#1a35a0;color:#fff;border-radius:6px;padding:2px 4px;font-size:11px;line-height:1.3;overflow:hidden;cursor:pointer}.blk.rent{background:#8a6d1c}
-.lg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-inline:4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}button.tile{background:#fff;color:#172044;border:2px solid #c9a23f;border-radius:12px;padding:12px}button.tile b{display:block;font-size:30px;color:#1a35a0}button.tile.on{background:#1a35a0;color:#fff}button.tile.on b{color:#fff}#rc{display:none}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-inline:4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}button.tile{background:#fff;color:#172044;border:2px solid #c9a23f;border-radius:12px;padding:12px}button.tile b{display:block;font-size:30px;color:#1a35a0}button.tile.on{background:#1a35a0;color:#fff}button.tile.on b{color:#fff}#ld{position:fixed;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#c9a23f,#1a35a0);display:none;z-index:99;animation:ld 1s linear infinite}@keyframes ld{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}#rc{display:none}
 @media print{header,main{display:none}#rc{display:block;width:72mm;text-align:center;font-size:13px;color:#000}@page{size:80mm auto;margin:3mm}}
-</style></head><body>
-<header><span>سنتر البطل التعليمي</span><nav id="nav"></nav><button id="menuBtn" onclick="toggleNav(event)" style="display:none">☰</button><button id="out" onclick="logout()" style="display:none;margin-inline-start:auto;background:transparent;border:1px solid rgba(255,255,255,.45);font-size:15px">خروج</button></header>
+</style></head><body><div id="ld"></div>
+<header><span>سنتر البطل التعليمي</span><nav id="nav"></nav><button id="rf" onclick="hardRefresh()" style="display:none;background:transparent;border:1px solid rgba(255,255,255,.45);font-size:15px">⟳ تحديث</button><button id="menuBtn" onclick="toggleNav(event)" style="display:none">☰</button><button id="out" onclick="logout()" style="display:none;margin-inline-start:auto;background:transparent;border:1px solid rgba(255,255,255,.45);font-size:15px">خروج</button></header>
 <main><div id="v"><div class="f"><input id="pin" type="password" placeholder="الرقم السري" onkeydown="if(event.key==='Enter')login()"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rem"> تذكرني على هذا الجهاز</label><button onclick="login()">دخول</button></div></div></main>
 <div id="rc"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
@@ -50,11 +50,18 @@ const ROLE_TABS = {'مدير': ['home','students','teachers','rooms','groups','d
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const by = (t, id) => D[t].find(x => x.id === id) || {};
-const API_URL = (window.APP_CONFIG && APP_CONFIG.api) || '';
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbx7BBNzNuXeB13jCzxPIR3VsCBMWAcWo4x14fCV4BNBQFisJPLc9cXRawZBZwVtkvsIRQ/exec', cfgApi = window.APP_CONFIG && APP_CONFIG.api;
+const API_URL = cfgApi && !cfgApi.includes('PASTE_') ? cfgApi : DEFAULT_API;
+let busyN = 0, writing = false, lastLoad = Date.now();
+const busy = n => { busyN += n; const el = $('ld'); if (el) el.style.display = busyN > 0 ? 'block' : 'none'; document.body.style.cursor = busyN > 0 ? 'wait' : ''; };
 const call = (a, d) => new Promise(ok => {
-  document.body.style.cursor = 'wait';
-  const done = r => { document.body.style.cursor = ''; ok(r); };
-  const fail = e => { document.body.style.cursor = ''; if (!D) { try { localStorage.removeItem('pin'); } catch (x) {} } alert(e.message || e); };
+  const isW = a !== 'load' && a !== 'report';
+  if (isW && writing) { alert('استنى لحد ما العملية السابقة تخلص'); return ok(null); }
+  if (isW) writing = true;
+  busy(1);
+  const end = () => { busy(-1); if (isW) writing = false; if ($('rf')) { $('rf').disabled = false; $('rf').textContent = '⟳ تحديث'; } };
+  const done = r => { end(); ok(r); };
+  const fail = e => { end(); if (!D) { try { localStorage.removeItem('pin'); } catch (x) {} } alert(e.message || e); };
   if (window.google && google.script && google.script.run) { google.script.run.withSuccessHandler(done).withFailureHandler(fail).api(PIN, a, d); return; }
   if (!API_URL || API_URL.includes('PASTE_')) return fail(new Error('رابط السيرفر غير مضبوط في ملف config.js'));
   fetch(API_URL, {method: 'POST', redirect: 'follow', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({pin: PIN, action: a, data: d})})
@@ -63,7 +70,8 @@ const call = (a, d) => new Promise(ok => {
       j.error ? fail(new Error(j.error)) : done(j.result);
     }).catch(() => fail(new Error('تعذر الاتصال بالسيرفر: تأكد من النت، ومن إن النشر Who has access = Anyone')));
 });
-async function refresh() { D = await call('load'); draw(); }
+async function refresh(fresh) { const d = await call('load', fresh ? {fresh: true} : {}); if (!d) return; D = d; lastLoad = Date.now(); draw(); }
+async function hardRefresh() { const b = $('rf'); if (b) { b.disabled = true; b.textContent = '...'; } await refresh(true); }
 async function login(saved) {
   const keep = !saved && $('rem') && $('rem').checked;
   PIN = saved || $('pin').value; await refresh();
@@ -108,7 +116,7 @@ const field = ([n, type], val = '', id = n) => {
 const table = (head, rows) => `<div class="t"><table><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table></div>`;
 
 function draw() {
-  $('out').style.display = ''; $('menuBtn').style.display = '';
+  $('out').style.display = ''; $('menuBtn').style.display = ''; $('rf').style.display = '';
   const allowed = ROLE_TABS[D.role] || [];
   if (!allowed.includes(tab)) tab = allowed[0];
   const lbl = k => k === 'money' && D.role === 'مدرس' ? 'حسابي' : TABS[k];
@@ -428,9 +436,10 @@ function card(id) {
   JsBarcode('#bc', id, {height: 50, width: 2, fontSize: 14}); window.print();
 }
 function alertData() {
-  const ending = D.bookings.filter(b => left(b) <= 1 && !D.bookings.some(x => x['الطالب'] === b['الطالب'] && x['الحصة'] === b['الحصة'] && +x.id > +b.id))
+  const ended = b => { const e = by('groups', b['الحصة'])['تاريخ النهاية']; return e && e < D.today && b['الدفع'] !== 'بالحصة'; };
+  const ending = D.bookings.filter(b => (left(b) <= 1 || (ended(b) && left(b) > 0)) && !D.bookings.some(x => x['الطالب'] === b['الطالب'] && x['الحصة'] === b['الحصة'] && +x.id > +b.id))
     .map(b => { const s = by('students', b['الطالب']), g = by('groups', b['الحصة']);
-      return [s, g, `اشتراك ${s['الاسم']} في ${g['المادة']} ${left(b) ? 'قارب على الانتهاء (متبقي حصة واحدة)' : 'انتهى'}.`, left(b) ? 'متبقي 1' : 'منتهي']; });
+      return [s, g, `اشتراك ${s['الاسم']} في ${g['المادة']} ${left(b) <= 0 ? 'انتهى' : ended(b) ? 'الحصة انتهت وفاضل له ' + left(b) + ' حصص' : 'قارب على الانتهاء (متبقي حصة واحدة)'}.`, left(b) <= 0 ? 'منتهي' : ended(b) ? 'حصة انتهت - فاضل ' + left(b) : 'متبقي 1']; });
   const absent = todays().filter(g => g['من'] <= D.now).flatMap(g => D.bookings.filter(b => b['الحصة'] === g.id && left(b) > 0
       && !D.attend.some(a => a['الطالب'] === b['الطالب'] && a['الحصة'] === g.id && a['التاريخ'] === D.today))
     .map(b => [by('students', b['الطالب']), g, `نفيدكم بأن ${by('students', b['الطالب'])['الاسم']} لم يحضر حصة ${g['المادة']} اليوم. سنتر البطل التعليمي`, 'غائب اليوم']));
@@ -442,7 +451,7 @@ function alertRows(list) {
 }
 function alertsView() {
   AL = []; const {ending, absent} = alertData(), r = alertRows([...absent, ...ending]);
-  $('v').innerHTML = '<div class="f"><button onclick="refresh()">تحديث الآن</button></div><p>بتتحدث لما تفتح الصفحة أو تضغط تحديث. «غائب اليوم» بيظهر بعد ميعاد بداية الحصة.</p>' + (r.rows.length ? table(r.head, r.rows) : 'لا توجد تنبيهات الآن.');
+  $('v').innerHTML = '<div class="f"><button onclick="hardRefresh()">تحديث الآن</button></div><p>بتتحدث لما تفتح الصفحة أو تضغط تحديث. «غائب اليوم» بيظهر بعد ميعاد بداية الحصة.</p>' + (r.rows.length ? table(r.head, r.rows) : 'لا توجد تنبيهات الآن.');
 }
 function homeView() {
   AL = [];
@@ -465,5 +474,6 @@ function homeView() {
   const tiles = `<div class="grid">${T.map(([k, l, n]) => `<button class="tile ${k === sel ? 'on' : ''}" onclick="pickTile('${k}')"><b>${n}</b>${l}</button>`).join('')}</div>`;
   $('v').innerHTML = `<div class="dash ${tilesOpen ? '' : 'hide'}"><aside>${tiles}</aside><button class="arrow" title="إظهار / إخفاء المربعات" onclick="tilesOpen = !tilesOpen; draw()">${tilesOpen ? '▶' : '◀'}</button><section id="dlist">${r.rows.length ? table(r.head, r.rows) : 'لا توجد بيانات.'}</section></div>`;
 }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && Date.now() - lastLoad > 120000 && ['home', 'alerts', 'schedule'].includes(tab)) hardRefresh(); });
 try { const p = localStorage.getItem('pin'); if (p) login(p); } catch (e) {}
-</script></body></html>
+</script><script>if ('serviceWorker' in navigator && !(window.google && google.script)) navigator.serviceWorker.register('sw.js').catch(() => {});</script></body></html>
