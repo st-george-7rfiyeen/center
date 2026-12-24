@@ -376,7 +376,7 @@ function closingView() {
     h += `<div class="step">${stmtHtml(c, pct, handed, notes)}</div><div class="step">` + (cl ? `<span class="badge good">✓ تقفيلة معتمدة بتاريخ ${esc(cl['التاريخ'])}</span> <button onclick="printClosing()">طباعة الكشف</button>`
       : `<b>التسليم للمجلس</b><div class="f">${field(['نسبة المجلس %', 'number'], CL.pct, 'cp')}${field(['المبلغ المسلّم', 'number'], handed, 'ch')}${field(['ملاحظات'], CL.notes, 'cn')}<button onclick="saveClosing()">اعتماد التقفيلة وتسجيل التسليم</button><button onclick="printClosing()">طباعة الكشف</button></div>`) + '</div>';
   }
-  const past = D.closings.slice().reverse();
+  const past = (D.closings || []).slice().reverse();
   h += '<b>التقفيلات السابقة</b>' + (past.length ? table(['من','إلى','الصافي','النسبة','المسلّم','تاريخ الاعتماد',''], past.map(x => [x['من'], x['إلى'], x['الصافي'], x['نسبة المجلس'] + '%', x['المسلّم'], x['التاريخ'], `<button onclick="CL.from='${x['من']}';CL.to='${x['إلى']}';loadClosing(true)">عرض</button>`])) : '<p>لا توجد تقفيلات بعد.</p>');
   $('v').innerHTML = h;
   if (c && !c.closed) {
