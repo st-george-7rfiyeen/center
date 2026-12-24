@@ -23,12 +23,12 @@ table{border-collapse:collapse;width:100%;font-size:14px}td,th{border-bottom:1px
 fieldset{border:2px solid #c9a23f;border-radius:10px;margin:6px 0;padding:2px 8px}legend{color:#1a35a0;font-weight:700;padding:0 6px}.ci{color:#1a7f37;font-weight:700}.ce{color:#c62828;font-weight:700}.step{border:2px solid #c9a23f;border-radius:10px;padding:10px;margin:10px 0}.badge{padding:2px 10px;border-radius:12px;color:#fff;font-size:14px;white-space:nowrap}.badge.good{background:#1a7f37}.badge.bad{background:#c62828}.badge.td{background:#1a35a0}.goodbox{background:#e6f4ea;border:2px solid #1a7f37;border-radius:10px;padding:10px;margin:10px 0;font-weight:700}#code{width:100%;max-width:420px;font-size:18px}.tw{overflow-x:auto;border:2px solid #c9a23f;border-radius:10px}.tl{display:grid;min-width:700px}.th{text-align:center;font-size:13px;padding:4px;background:#eef1fb;border-bottom:1px solid #cfd6ee}.th.td{background:#c9a23f}
 .col{position:relative;background-color:#eaf6ee;border-inline-start:1px solid #cfe6d6}.axis{position:relative;font-size:11px;color:#667}.axis span{position:absolute;right:4px;transform:translateY(-50%)}
 .blk{position:absolute;inset-inline:2px;background:#1a35a0;color:#fff;border-radius:6px;padding:2px 4px;font-size:11px;line-height:1.3;overflow:hidden;cursor:pointer}.blk.rent{background:#8a6d1c}
-.lg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-inline:4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}button.tile{background:#fff;color:#172044;border:2px solid #c9a23f;border-radius:12px;padding:12px}button.tile b{display:block;font-size:30px;color:#1a35a0}button.tile.on{background:#1a35a0;color:#fff}button.tile.on b{color:#fff}#ld{position:fixed;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#c9a23f,#1a35a0);display:none;z-index:99;animation:ld 1s linear infinite}@keyframes ld{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}#rc{display:none}
+.lg i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-inline:4px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:10px 0}button.tile{background:#fff;color:#172044;border:2px solid #c9a23f;border-radius:12px;padding:12px}button.tile b{display:block;font-size:30px;color:#1a35a0}button.tile.on{background:#1a35a0;color:#fff}button.tile.on b{color:#fff}#ld{position:fixed;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#c9a23f,#1a35a0);display:none;z-index:99;animation:ld 1s linear infinite}@keyframes ld{0%{opacity:.3}50%{opacity:1}100%{opacity:.3}}#pr{display:none}@media print{body.prs #rc{display:none}body.prs #pr{display:block;font-size:13px;color:#000;direction:rtl}}#rc{display:none}
 @media print{header,main{display:none}#rc{display:block;width:72mm;text-align:center;font-size:13px;color:#000}@page{size:80mm auto;margin:3mm}}
 </style></head><body><div id="ld"></div>
 <header><span>سنتر البطل التعليمي</span><nav id="nav"></nav><button id="rf" onclick="hardRefresh()" style="display:none;background:transparent;border:1px solid rgba(255,255,255,.45);font-size:15px">⟳ تحديث</button><button id="menuBtn" onclick="toggleNav(event)" style="display:none">☰</button><button id="out" onclick="logout()" style="display:none;margin-inline-start:auto;background:transparent;border:1px solid rgba(255,255,255,.45);font-size:15px">خروج</button></header>
 <main><div id="v"><div class="f"><input id="pin" type="password" placeholder="الرقم السري" onkeydown="if(event.key==='Enter')login()"><label style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="rem"> تذكرني على هذا الجهاز</label><button onclick="login()">دخول</button></div></div></main>
-<div id="rc"></div>
+<div id="rc"></div><div id="pr"></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.6/JsBarcode.all.min.js"></script>
 <script>
 let PIN, D, tab, edit = {};
@@ -44,8 +44,8 @@ const split = s => String(s || '').split('،').map(x => x.trim()).filter(Boolean
 const uniq = a => [...new Set(a)];
 const subjects = () => uniq(D.teachers.flatMap(t => split(t['المواد'])));
 const allStages = () => uniq([...STAGES, ...D.teachers.flatMap(t => split(t['المراحل']))]);
-const GROUPS = [['الرئيسية',['home']],['البيانات',['students','teachers','rooms','groups']],['الحركات',['desk','follow','schedule','alerts','broadcast']],['المالية',['tpay','treasury','expenses','summary']],['التطبيق',['help','users']],['حسابي',['money']]];
-const ROLE_TABS = {'مدير': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','broadcast','tpay','treasury','expenses','summary','help','users'],
+const GROUPS = [['الرئيسية',['home']],['البيانات',['students','teachers','rooms','groups']],['الحركات',['desk','follow','schedule','alerts','broadcast']],['المالية',['tpay','treasury','expenses','summary','closing']],['التطبيق',['help','users']],['حسابي',['money']]];
+const ROLE_TABS = {'مدير': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','broadcast','tpay','treasury','expenses','summary','closing','help','users'],
   'مشرف': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','help'], 'مدرس': ['home','schedule','follow','money','help']};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -91,7 +91,7 @@ const FORMS = {
     ['السعر','number'],['طريقة الدفع',['اشتراك كامل','بالحصة']],['عدد الحصص','number'],['الحالة',['متاحة','متوقفة']],...(D.role === 'مدير' ? [['نظام الحساب',['نسبة %','بالحصة','بالطالب','إيجار فصل']],['القيمة','number']] : [])],
   users: () => [['الاسم'],['الرقم السري'],['الدور',['مدير','مشرف','مدرس']],['المدرس',[['','—'],...opts('teachers')]],['الإيميل','email']]
 };
-const TABS = {desk:'الاستقبال', follow:'المتابعة', home:'لوحة التحكم', schedule:'الجدول', alerts:'تنبيهات', broadcast:'إعلان واتساب', tpay:'حساب المدرسين', treasury:'خزينة السنتر', expenses:'مصروفات السنتر', summary:'ملخص المالية', help:'شرح التطبيق', students:'الطلبة', groups:'الحصص', teachers:'المدرسين', rooms:'الفصول', money:'حسابي', users:'المستخدمين'};
+const TABS = {desk:'الاستقبال', follow:'المتابعة', home:'لوحة التحكم', schedule:'الجدول', alerts:'تنبيهات', closing:'تقفيلة المجلس', broadcast:'إعلان واتساب', tpay:'حساب المدرسين', treasury:'خزينة السنتر', expenses:'مصروفات السنتر', summary:'ملخص المالية', help:'شرح التطبيق', students:'الطلبة', groups:'الحصص', teachers:'المدرسين', rooms:'الفصول', money:'حسابي', users:'المستخدمين'};
 
 const field = ([n, type], val = '', id = n) => {
   if (type && type.ck) {
@@ -137,6 +137,7 @@ function draw() {
   } else if (tab === 'desk') { deskView();
   } else if (tab === 'schedule') { scheduleView();
   } else if (tab === 'help') { helpView();
+  } else if (tab === 'closing') { closingView();
   } else if (['tpay','treasury','expenses','summary'].includes(tab)) { finView();
   } else if (tab === 'home') { homeView();
   } else if (tab === 'broadcast') { broadcastView();
@@ -270,6 +271,7 @@ function helpView() {
     ['إعلان واتساب (للمدير)', 'اختار المرحلة والمادة ونوع الحصة (دورية أو مراجعة نهائية) ومين تبعتله، واكتب الرسالة أو اختار نموذج، وهتظهر قائمة الأرقام. اضغط إرسال لكل واحد، أو «إرسال للتالي» عشان تعدي عليهم بالترتيب.'],
     ['حساب المدرسين', 'كل حصة ليها طريقة: نسبة % من الاشتراكات، أو مبلغ ثابت عن كل يوم حصة، أو مبلغ عن كل طالب حاضر، أو إيجار فصل. من المالية ثم حساب المدرسين تشوف المستحق والمدفوع والصافي وتسجل الدفعات واستلام الإيجار.'],
     ['المالية', 'خزينة السنتر: كل الحركات ورصيد بعد كل حركة (الإيراد أخضر والمصروف أحمر بين قوسين). مصروفات السنتر لتسجيل الإيجار والكهرباء وغيرهم. ملخص المالية للشهر كله بعد مستحقات المدرسين.'],
+    ['تقفيلة المجلس (للمدير)', 'من المالية ثم تقفيلة المجلس: اختار الفترة (من وإلى) وهيظهر كشف بالإيرادات والمصروفات ومتبقي المدرسين والصافي. اكتب نسبة المجلس أو المبلغ المسلّم، واضغط «اعتماد» فيتسجل التسليم كمصروف في الخزنة وتتقفل الفترة (مفيش تقفيلتين متداخلتين). زر «طباعة الكشف» بيطلع ورقة بتوقيعات.'],
     ['تذكير قبل الحصة', 'قبل كل حصة بحوالي ساعتين بيوصل إيميل (للمدرس لحصصه، وللمدير والمشرف لكل الحصص). اكتب الإيميلات من تاب المستخدمين.'],
     ['على الموبايل', 'افتح رابط الموقع من Chrome واختار Install app (أو Add to Home Screen في الآيفون). اضغط ☰ لفتح القوائم، وفعّل «تذكرني» لو الجهاز بتاعك.'],
     ['الصلاحيات', 'المدير يشوف كل حاجة. المشرف كل حاجة ما عدا المالية والمستخدمين والخصومات واتفاقات المدرسين وإرسال الواتساب. المدرس: لوحته وجدول حصصه والمتابعة وحسابه هو بس.']];
@@ -356,6 +358,47 @@ function broadcastView() {
     (BC.msg ? table(['الطالب', 'الرقم', ''], aud.map(s => { const ph = s['واتساب المتابعة'] || s['موبايل الطالب']; return [esc(s['الاسم']), esc(ph || 'لا يوجد رقم'), ph ? (BC.sent[s.id] ? '<span class="badge good">✓ تم</span>' : `<button onclick="bcSend('${s.id}')">إرسال</button>`) : '']; })) : '<p>اكتب الرسالة عشان تظهر القائمة.</p>') + '</div>';
   [['bst', 'stage'], ['bsu', 'subject'], ['bty', 'type'], ['bsc', 'scope']].forEach(([i, k]) => $(i).onchange = e => { BC[k] = e.target.value; BC.sent = {}; broadcastView(); });
   $('btp').onchange = e => { if (e.target.value) { BC.msg = BTPL[e.target.value]; broadcastView(); } };
+}
+let CL = {from: '', to: '', data: null, pct: 100, handed: null, notes: ''};
+function stmtHtml(c, pct, handed, notes) {
+  const rows = m => Object.entries(m).map(([k, v]) => [esc(k), v]);
+  return `<h3>تقفيلة سنتر البطل التعليمي مع مجلس الكنيسة</h3><p>الفترة: من ${esc(c.from)} إلى ${esc(c.to)}</p><b>الإيرادات</b>` + table(['البند','المبلغ'], [...rows(c.incomeBy), ['<b>الإجمالي</b>', '<b>' + c.income + '</b>']]) +
+    '<b>المصروفات</b>' + table(['البند','المبلغ'], [...rows(c.expenseBy), ['<b>الإجمالي</b>', '<b>' + c.expense + '</b>']]) + '<b>حساب المدرسين</b>' + teacherTable(c) +
+    '<br>' + table(['البيان','المبلغ'], [['إجمالي الإيرادات', c.income], ['إجمالي المصروفات', c.expense], ['المتبقي للمدرسين (لهم + / عليهم −)', c.rest], ['<b>الصافي</b>', '<b>' + c.net + '</b>'],
+      ['نسبة المجلس', pct + '%'], ['<b>المسلّم للمجلس</b>', '<b>' + handed + '</b>']]) + (notes ? '<p>ملاحظات: ' + esc(notes) + '</p>' : '');
+}
+function closingView() {
+  CL.from = CL.from || D.today.slice(0, 8) + '01'; CL.to = CL.to || D.today;
+  let h = `<div class="f">${field(['من', 'date'], CL.from, 'cf')}${field(['إلى', 'date'], CL.to, 'ct')}<button onclick="loadClosing()">عرض التقفيلة</button></div>`;
+  const c = CL.data;
+  if (c) {
+    const cl = c.closed, pct = cl ? cl['نسبة المجلس'] : CL.pct, handed = cl ? cl['المسلّم'] : (CL.handed ?? Math.max(0, Math.round(c.net * CL.pct / 100))), notes = cl ? cl['ملاحظات'] : CL.notes;
+    h += `<div class="step">${stmtHtml(c, pct, handed, notes)}</div><div class="step">` + (cl ? `<span class="badge good">✓ تقفيلة معتمدة بتاريخ ${esc(cl['التاريخ'])}</span> <button onclick="printClosing()">طباعة الكشف</button>`
+      : `<b>التسليم للمجلس</b><div class="f">${field(['نسبة المجلس %', 'number'], CL.pct, 'cp')}${field(['المبلغ المسلّم', 'number'], handed, 'ch')}${field(['ملاحظات'], CL.notes, 'cn')}<button onclick="saveClosing()">اعتماد التقفيلة وتسجيل التسليم</button><button onclick="printClosing()">طباعة الكشف</button></div>`) + '</div>';
+  }
+  const past = D.closings.slice().reverse();
+  h += '<b>التقفيلات السابقة</b>' + (past.length ? table(['من','إلى','الصافي','النسبة','المسلّم','تاريخ الاعتماد',''], past.map(x => [x['من'], x['إلى'], x['الصافي'], x['نسبة المجلس'] + '%', x['المسلّم'], x['التاريخ'], `<button onclick="CL.from='${x['من']}';CL.to='${x['إلى']}';loadClosing(true)">عرض</button>`])) : '<p>لا توجد تقفيلات بعد.</p>');
+  $('v').innerHTML = h;
+  if (c && !c.closed) {
+    $('cp').onchange = e => { CL.pct = +e.target.value || 0; CL.handed = null; closingView(); };
+    $('ch').onchange = e => { CL.handed = +e.target.value || 0; closingView(); };
+    $('cn').onchange = e => { CL.notes = e.target.value; };
+  }
+}
+async function loadClosing(keep) {
+  if (!keep) { CL.from = $('cf').value; CL.to = $('ct').value; }
+  const r = await call('closing', {from: CL.from, to: CL.to}); if (!r) return;
+  CL.data = r; CL.handed = null; closingView();
+}
+async function saveClosing() {
+  const c = CL.data, handed = CL.handed ?? Math.max(0, Math.round(c.net * CL.pct / 100)), notes = $('cn') ? $('cn').value : CL.notes;
+  if (!confirm(`اعتماد التقفيلة من ${c.from} إلى ${c.to}؟\nهيتسجل ${handed} ج كمصروف «تسليم للمجلس» والفترة هتتقفل.`)) return;
+  if (await call('closeSave', {from: c.from, to: c.to, pct: CL.pct, handed, notes})) { alert('تم اعتماد التقفيلة'); CL.data = null; CL.handed = null; CL.notes = ''; await refresh(); }
+}
+function printClosing() {
+  const c = CL.data, cl = c.closed, pct = cl ? cl['نسبة المجلس'] : CL.pct, handed = cl ? cl['المسلّم'] : (CL.handed ?? Math.max(0, Math.round(c.net * CL.pct / 100))), notes = cl ? cl['ملاحظات'] : ($('cn') ? $('cn').value : CL.notes);
+  $('pr').innerHTML = stmtHtml(c, pct, handed, notes) + '<br><br><table><tr><td>أمين الصندوق: ..............</td><td>مدير السنتر: ..............</td><td>ممثل المجلس: ..............</td></tr></table>';
+  document.body.classList.add('prs'); window.print(); setTimeout(() => document.body.classList.remove('prs'), 800);
 }
 function closeMenus() { document.querySelectorAll('.menu.open').forEach(m => m.classList.remove('open')); }
 function toggleMenu(e, b) { e.stopPropagation(); const m = b.parentNode, o = m.classList.contains('open'); closeMenus(); if (!o) m.classList.add('open'); }
