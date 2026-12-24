@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html dir="rtl" lang="ar"><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1a35a0"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="سنتر البطل"><script>document.write('<script src="config.js?t=' + Date.now() + '"><\/script>')</script><meta charset="utf-8">
+<html dir="rtl" lang="ar"><head><base target="_top"><meta charset="utf-8">
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>
 body{font-family:Cairo,sans-serif;margin:0;background:#fff;color:#172044}
@@ -44,8 +44,8 @@ const split = s => String(s || '').split('،').map(x => x.trim()).filter(Boolean
 const uniq = a => [...new Set(a)];
 const subjects = () => uniq(D.teachers.flatMap(t => split(t['المواد'])));
 const allStages = () => uniq([...STAGES, ...D.teachers.flatMap(t => split(t['المراحل']))]);
-const GROUPS = [['الرئيسية',['home']],['البيانات',['students','teachers','rooms','groups']],['الحركات',['desk','follow','schedule','alerts']],['المالية',['tpay','treasury','expenses','summary']],['التطبيق',['help','users']],['حسابي',['money']]];
-const ROLE_TABS = {'مدير': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','tpay','treasury','expenses','summary','help','users'],
+const GROUPS = [['الرئيسية',['home']],['البيانات',['students','teachers','rooms','groups']],['الحركات',['desk','follow','schedule','alerts','broadcast']],['المالية',['tpay','treasury','expenses','summary']],['التطبيق',['help','users']],['حسابي',['money']]];
+const ROLE_TABS = {'مدير': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','broadcast','tpay','treasury','expenses','summary','help','users'],
   'مشرف': ['home','students','teachers','rooms','groups','desk','follow','schedule','alerts','help'], 'مدرس': ['home','schedule','follow','money','help']};
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -83,7 +83,7 @@ const FORMS = {
     ['السعر','number'],['طريقة الدفع',['اشتراك كامل','بالحصة']],['عدد الحصص','number'],['الحالة',['متاحة','متوقفة']],...(D.role === 'مدير' ? [['نظام الحساب',['نسبة %','بالحصة','بالطالب','إيجار فصل']],['القيمة','number']] : [])],
   users: () => [['الاسم'],['الرقم السري'],['الدور',['مدير','مشرف','مدرس']],['المدرس',[['','—'],...opts('teachers')]],['الإيميل','email']]
 };
-const TABS = {desk:'الاستقبال', follow:'المتابعة', home:'لوحة التحكم', schedule:'الجدول', alerts:'تنبيهات', tpay:'حساب المدرسين', treasury:'خزينة السنتر', expenses:'مصروفات السنتر', summary:'ملخص المالية', help:'شرح التطبيق', students:'الطلبة', groups:'الحصص', teachers:'المدرسين', rooms:'الفصول', money:'حسابي', users:'المستخدمين'};
+const TABS = {desk:'الاستقبال', follow:'المتابعة', home:'لوحة التحكم', schedule:'الجدول', alerts:'تنبيهات', broadcast:'إعلان واتساب', tpay:'حساب المدرسين', treasury:'خزينة السنتر', expenses:'مصروفات السنتر', summary:'ملخص المالية', help:'شرح التطبيق', students:'الطلبة', groups:'الحصص', teachers:'المدرسين', rooms:'الفصول', money:'حسابي', users:'المستخدمين'};
 
 const field = ([n, type], val = '', id = n) => {
   if (type && type.ck) {
@@ -131,6 +131,7 @@ function draw() {
   } else if (tab === 'help') { helpView();
   } else if (['tpay','treasury','expenses','summary'].includes(tab)) { finView();
   } else if (tab === 'home') { homeView();
+  } else if (tab === 'broadcast') { broadcastView();
   } else if (tab === 'alerts') { alertsView();
   } else if (tab === 'follow') {
     v.innerHTML = `<div class="f">${field(['تاريخ الحصة','date'], D.today, 'day')}<button onclick="follow()">عرض</button></div><div id="list"></div>`;
@@ -248,15 +249,22 @@ async function finView() {
 }
 function helpView() {
   const q = [
-    ['الفكرة العامة', 'التطبيق بيدير السنتر كله: الطلبة والمدرسين والحصص والاشتراكات والحضور والفلوس. الطالب مش مربوط بمرحلة، المرحلة والمادة مربوطين بالحصة بس، فمفيش ترقية سنوية.'],
-    ['أبدأ منين؟ (بالترتيب)', '1) الفصول وسعتها. 2) المدرسين ومواده ومراحلهم. 3) الحصص: اختار المدرس والفصل والمادة والمرحلة والميعاد والسعر وعدد الحصص وطريقة حساب المدرس. 4) الطلبة. بعد كده الاستقبال بيشتغل.'],
-    ['الحصص: دورية ومراجعة نهائية', 'الدورية بتتكرر كل أسبوع، وتقدر تختار أكتر من يوم لنفس الحصة بنفس الميعاد (مثلاً السبت والثلاثاء). المراجعة النهائية ليها تاريخ واحد. التطبيق بيمنع أي تعارض في نفس الفصل أو نفس المدرس، وبيمنع الاشتراك لو الفصل اتملى. الحصة الدورية ليها تاريخ بداية ونهاية، فمفيش تعارض بين حصتين في نفس الميعاد لو فتراتهم مختلفة. طريقة الدفع: اشتراك كامل (الطالب بيدفع قيمة كل الحصص وقت الاشتراك) أو بالحصة (بيدفع سعر الحصة في الاستقبال قبل كل دخول، ولو ما حضرش مبيدفعش).'],
-    ['الاستقبال', 'اختار الطالب بالاسم أو الكود أو الباركود، وهتشوف حالته في كل حصة: مشترك أو منتهي. من نفس الصفحة سجّل دخوله أو جدّد اشتراكه أو اشترك في حصة جديدة، وبعدها اضغط طباعة الإيصال. الاشتراك بيخلص بعدد الحصص اللي الطالب حضرها.'],
-    ['إخوة الرب (الخصم)', 'المدير بس هو اللي بيكتب نسبة الخصم في بيانات الطالب. الخصم بيتحسب تلقائي وقت الاشتراك ويظهر في الإيصال، وبيتحمله السنتر، فحساب المدرس بيتحسب على سعر الحصة قبل الخصم.'],
-    ['المتابعة ورسائل أولياء الأمور', 'من المتابعة اختار تاريخ اليوم واكتب مستوى الطالب والواجب وملاحظات المدرس، واضغط حفظ (المدرس بيكتب ملاحظته ويحفظها بس). إرسال الرسالة لولي الأمر بالواتساب بيتم من حساب المدير فقط، من واتساب السنتر. تنبيهات الغياب وقرب انتهاء الاشتراك موجودة في لوحة التحكم وتبويب تنبيهات.'],
-    ['حساب المدرسين', 'كل حصة ليها طريقة حساب: نسبة من الاشتراكات، أو مبلغ ثابت عن كل يوم حصة، أو مبلغ عن كل طالب حاضر. من المالية ثم حساب المدرسين تشوف المستحق والمدفوع والمتبقي وتسجل الدفعات.'],
-    ['المالية', 'خزينة السنتر فيها كل الإيرادات والمصروفات ورصيد الخزنة. مصروفات السنتر لتسجيل الإيجار والكهرباء وغيرهم. ملخص المالية بيجمع الشهر كله ويطلع الصافي بعد مستحقات المدرسين.'],
-    ['الصلاحيات', 'المدير يشوف كل حاجة. المشرف يشوف كل حاجة ما عدا المالية والمستخدمين وخصومات الطلبة واتفاقات المدرسين. المدرس يشوف جدول حصصه وعدد المشتركين وحسابه هو بس.']];
+    ['الفكرة العامة', 'التطبيق بيدير السنتر: الطلبة والمدرسين والحصص والاشتراكات والحضور والفلوس والمتابعة. الطالب مش مربوط بمرحلة، المرحلة والمادة مربوطين بالحصة، فمفيش ترقية سنوية.'],
+    ['أبدأ منين؟ (بالترتيب)', '1) الفصول وسعتها. 2) المدرسين ومواده ومراحلهم. 3) الحصص. 4) الطلبة. 5) المستخدمين: اكتب لكل مستخدم رقم سري ودور وإيميل (للتذكير). بعدها الاستقبال بيشتغل.'],
+    ['الحصص', 'الدورية: اختار يوم أو أكتر + تاريخ بداية ونهاية. مفيش تعارض بين حصتين في نفس الفصل والميعاد لو فتراتهم مختلفة. المراجعة النهائية ليها تاريخ واحد. زر «نسخ لشهر جديد» بيعمل حصة بنفس البيانات بعد نهاية القديمة. التطبيق بيمنع التعارض في الفصل والمدرس، وبيمنع الاشتراك لو الفصل اتملى.'],
+    ['السعر وطريقة الدفع', 'اشتراك كامل: السعر = قيمة كل الحصص وبيتدفع وقت الاشتراك. بالحصة: السعر = سعر الحصة الواحدة، والطالب بيدفع في الاستقبال قبل كل دخول، ولو ما حضرش مبيدفعش.'],
+    ['الاستقبال', 'اختار الطالب بالاسم أو الكود أو الباركود وهتشوف حالته في كل حصة (مشترك أو منتهي). سجّل دخوله (في يوم الحصة وفترتها بس)، جدّد اشتراكه، أو اشترك في حصة جديدة، وبعدها اضغط طباعة الإيصال. حضور غلط اليوم تقدر تلغيه بزر «إلغاء الحضور». كارت الطالب بالباركود من تاب الطلبة.'],
+    ['حصص إيجار الفصل', 'لو المدرس مأجّر الفصل: اعمل الحصة بنظام حساب «إيجار فصل». في الاستقبال ولّد إيصال حضور لأي طالب (حتى لو مش مسجل) بالاسم بس. الإيجار بيتحسب عن كل يوم حصة فيه إيصال، ويدفعه المدرس للسنتر.'],
+    ['الخصم', 'المدير بس هو اللي بيكتب نسبة الخصم للطالب. بيتحسب تلقائي وقت الاشتراك ويظهر في الإيصال، وبيتحمله السنتر، فحساب المدرس بيتحسب على السعر قبل الخصم.'],
+    ['الجدول (الخريطة الزمنية)', 'اختار الفصل أو المدرس وشوف الأسبوع: الأزرق محجوز والأخضر متاح. اضغط على وقت متاح لإضافة حصة فيه، أو على حصة لتعديلها. تنقل بين الأسابيع بالأزرار.'],
+    ['لوحة التحكم والتنبيهات', 'اللوحة فيها مربعات (حصص اليوم، الحضور، الغياب، الاشتراكات...) واضغط المربع لتشوف قائمته. «تنبيهات»: غائب اليوم (بعد ميعاد بداية الحصة)، واشتراكات متبقي لها حصة أو انتهت ولسه ما اتجددتش. افتحها وحدّثها بعد بداية الحصة بشوية.'],
+    ['المتابعة', 'المدرس بيكتب مستوى الطالب والواجب وملاحظته ويحفظها بس. إرسال الرسالة لولي الأمر بالواتساب من حساب المدير فقط، وبيظهر «أُرسلت» بعد الإرسال.'],
+    ['إعلان واتساب (للمدير)', 'اختار المرحلة والمادة ونوع الحصة (دورية أو مراجعة نهائية) ومين تبعتله، واكتب الرسالة أو اختار نموذج، وهتظهر قائمة الأرقام. اضغط إرسال لكل واحد، أو «إرسال للتالي» عشان تعدي عليهم بالترتيب.'],
+    ['حساب المدرسين', 'كل حصة ليها طريقة: نسبة % من الاشتراكات، أو مبلغ ثابت عن كل يوم حصة، أو مبلغ عن كل طالب حاضر، أو إيجار فصل. من المالية ثم حساب المدرسين تشوف المستحق والمدفوع والصافي وتسجل الدفعات واستلام الإيجار.'],
+    ['المالية', 'خزينة السنتر: كل الحركات ورصيد بعد كل حركة (الإيراد أخضر والمصروف أحمر بين قوسين). مصروفات السنتر لتسجيل الإيجار والكهرباء وغيرهم. ملخص المالية للشهر كله بعد مستحقات المدرسين.'],
+    ['تذكير قبل الحصة', 'قبل كل حصة بحوالي ساعتين بيوصل إيميل (للمدرس لحصصه، وللمدير والمشرف لكل الحصص). اكتب الإيميلات من تاب المستخدمين.'],
+    ['على الموبايل', 'افتح رابط الموقع من Chrome واختار Install app (أو Add to Home Screen في الآيفون). اضغط ☰ لفتح القوائم، وفعّل «تذكرني» لو الجهاز بتاعك.'],
+    ['الصلاحيات', 'المدير يشوف كل حاجة. المشرف كل حاجة ما عدا المالية والمستخدمين والخصومات واتفاقات المدرسين وإرسال الواتساب. المدرس: لوحته وجدول حصصه والمتابعة وحسابه هو بس.']];
   $('v').innerHTML = '<h3>شرح التطبيق</h3>' + q.map(([t, x], i) => `<details ${i === 0 ? 'open' : ''}><summary><b>${t}</b></summary><p>${x}</p></details>`).join('');
 }
 function scheduleList() {
@@ -311,6 +319,35 @@ function freeClick(e, day, date) {
   const end = new Date(new Date(date + 'T12:00:00Z').getTime() + 28 * 864e5).toISOString().slice(0, 10);
   edit = {'النوع': 'دورية', 'اليوم': day, 'من': hm(m), 'إلى': hm(Math.min(m + 120, 1439)), 'تاريخ البداية': date, 'تاريخ النهاية': end, [SCH.by === 'room' ? 'الفصل' : 'المدرس']: SCH.id};
   tab = 'groups'; draw();
+}
+let BC = {stage: '', subject: '', type: '', scope: 'active', msg: '', sent: {}};
+const BTPL = {'مراجعة نهائية': 'سلام ونعمة، ولي أمر {الاسم}: يسر سنتر البطل التعليمي إعلامكم ببدء حصص المراجعة النهائية {المادة} {المرحلة}. للحجز والاستفسار برجاء التواصل مع السنتر.',
+  'بدء حصة جديدة': 'سلام ونعمة، ولي أمر {الاسم}: بدأت حصص جديدة في {المادة} {المرحلة} بسنتر البطل التعليمي. للحجز برجاء التواصل مع السنتر.'};
+function bcAudience() {
+  const gs = D.groups.filter(g => (!BC.stage || g['المرحلة'] === BC.stage) && (!BC.subject || g['المادة'] === BC.subject) && (!BC.type || g['النوع'] === BC.type)), ids = new Set(gs.map(g => g.id));
+  if (BC.scope === 'all') return D.students;
+  const ok = new Set(D.bookings.filter(b => ids.has(b['الحصة']) && (BC.scope === 'ever' || left(b) > 0)).map(b => b['الطالب']));
+  return D.students.filter(s => ok.has(s.id));
+}
+const bcMsg = s => BC.msg.replace(/{الاسم}/g, s['الاسم']).replace(/{المادة}/g, BC.subject).replace(/{المرحلة}/g, BC.stage).replace(/ +/g, ' ');
+function bcSend(id) { waOpen(by('students', id), bcMsg(by('students', id))); BC.sent[id] = 1; broadcastView(); }
+function bcNext() { const s = bcAudience().find(x => (x['واتساب المتابعة'] || x['موبايل الطالب']) && !BC.sent[x.id]); s ? bcSend(s.id) : alert('تم الإرسال للجميع'); }
+function bcCopy() {
+  const t = bcAudience().map(s => s['واتساب المتابعة'] || s['موبايل الطالب']).filter(Boolean).join('\n');
+  navigator.clipboard ? navigator.clipboard.writeText(t).then(() => alert('تم نسخ الأرقام'), () => prompt('انسخ الأرقام', t)) : prompt('انسخ الأرقام', t);
+}
+function broadcastView() {
+  const sel = (id, label, vals, cur, all) => field([label, [['', all], ...vals.map(x => [x, x])]], cur, id);
+  const aud = bcAudience(), withPh = aud.filter(s => s['واتساب المتابعة'] || s['موبايل الطالب']);
+  $('v').innerHTML = `<div class="step"><b>١) مين هيوصله الإعلان؟</b><div class="f">${sel('bst', 'المرحلة', uniq(D.groups.map(g => g['المرحلة'])), BC.stage, 'كل المراحل')}${sel('bsu', 'المادة', uniq(D.groups.map(g => g['المادة'])), BC.subject, 'كل المواد')}${sel('bty', 'نوع الحصة', ['دورية', 'مراجعة نهائية'], BC.type, 'الكل')}
+      ${field(['الطلبة', [['active', 'المشتركين حالياً في الحصص دي'], ['ever', 'كل من اشترك فيها قبل كده'], ['all', 'كل الطلبة (من غير فلتر)']]], BC.scope, 'bsc')}</div></div>
+    <div class="step"><b>٢) الرسالة</b> — استخدم {الاسم} و{المادة} و{المرحلة}<div class="f">${field(['نموذج جاهز', [['', '—'], ...Object.keys(BTPL).map(k => [k, k])]], '', 'btp')}</div>
+      <textarea id="bm" rows="4" style="width:100%;font:inherit" oninput="BC.msg=this.value">${esc(BC.msg)}</textarea></div>
+    <div class="step"><b>٣) الإرسال</b> — ${withPh.length} رقم من ${aud.length} طالب
+      <div class="f"><button onclick="bcNext()" ${BC.msg && withPh.length ? '' : 'disabled'}>إرسال للتالي</button><button onclick="bcCopy()">نسخ الأرقام</button></div>` +
+    (BC.msg ? table(['الطالب', 'الرقم', ''], aud.map(s => { const ph = s['واتساب المتابعة'] || s['موبايل الطالب']; return [esc(s['الاسم']), esc(ph || 'لا يوجد رقم'), ph ? (BC.sent[s.id] ? '<span class="badge good">✓ تم</span>' : `<button onclick="bcSend('${s.id}')">إرسال</button>`) : '']; })) : '<p>اكتب الرسالة عشان تظهر القائمة.</p>') + '</div>';
+  [['bst', 'stage'], ['bsu', 'subject'], ['bty', 'type'], ['bsc', 'scope']].forEach(([i, k]) => $(i).onchange = e => { BC[k] = e.target.value; BC.sent = {}; broadcastView(); });
+  $('btp').onchange = e => { if (e.target.value) { BC.msg = BTPL[e.target.value]; broadcastView(); } };
 }
 function closeMenus() { document.querySelectorAll('.menu.open').forEach(m => m.classList.remove('open')); }
 function toggleMenu(e, b) { e.stopPropagation(); const m = b.parentNode, o = m.classList.contains('open'); closeMenus(); if (!o) m.classList.add('open'); }
@@ -405,7 +442,7 @@ function alertRows(list) {
 }
 function alertsView() {
   AL = []; const {ending, absent} = alertData(), r = alertRows([...absent, ...ending]);
-  $('v').innerHTML = r.rows.length ? table(r.head, r.rows) : 'لا توجد تنبيهات الآن.';
+  $('v').innerHTML = '<div class="f"><button onclick="refresh()">تحديث الآن</button></div><p>بتتحدث لما تفتح الصفحة أو تضغط تحديث. «غائب اليوم» بيظهر بعد ميعاد بداية الحصة.</p>' + (r.rows.length ? table(r.head, r.rows) : 'لا توجد تنبيهات الآن.');
 }
 function homeView() {
   AL = [];
@@ -429,4 +466,4 @@ function homeView() {
   $('v').innerHTML = `<div class="dash ${tilesOpen ? '' : 'hide'}"><aside>${tiles}</aside><button class="arrow" title="إظهار / إخفاء المربعات" onclick="tilesOpen = !tilesOpen; draw()">${tilesOpen ? '▶' : '◀'}</button><section id="dlist">${r.rows.length ? table(r.head, r.rows) : 'لا توجد بيانات.'}</section></div>`;
 }
 try { const p = localStorage.getItem('pin'); if (p) login(p); } catch (e) {}
-</script><script>if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');</script></body></html>
+</script></body></html>
