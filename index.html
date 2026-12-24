@@ -48,8 +48,12 @@ const call = (a, d) => new Promise(ok => {
   const done = r => { document.body.style.cursor = ''; ok(r); };
   const fail = e => { document.body.style.cursor = ''; if (!D) { try { localStorage.removeItem('pin'); } catch (x) {} } alert(e.message || e); };
   if (window.google && google.script && google.script.run) { google.script.run.withSuccessHandler(done).withFailureHandler(fail).api(PIN, a, d); return; }
+  if (!API_URL || API_URL.includes('PASTE_')) return fail(new Error('رابط السيرفر غير مضبوط في ملف config.js'));
   fetch(API_URL, {method: 'POST', redirect: 'follow', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({pin: PIN, action: a, data: d})})
-    .then(r => r.json()).then(r => r.error ? fail(new Error(r.error)) : done(r.result)).catch(() => fail(new Error('تعذر الاتصال بالسيرفر، تأكد من النت')));
+    .then(r => r.text()).then(t => {
+      let j; try { j = JSON.parse(t); } catch (e) { return fail(new Error('السيرفر رجّع صفحة بدل البيانات: انشر Apps Script كنسخة جديدة (New version) والرابط لازم ينتهي بـ /exec')); }
+      j.error ? fail(new Error(j.error)) : done(j.result);
+    }).catch(() => fail(new Error('تعذر الاتصال بالسيرفر: تأكد من النت، ومن إن النشر Who has access = Anyone')));
 });
 async function refresh() { D = await call('load'); draw(); }
 async function login(saved) {
